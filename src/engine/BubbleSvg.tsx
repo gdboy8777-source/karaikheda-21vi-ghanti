@@ -11,7 +11,7 @@ export const BubbleSvg: React.FC<{ b: PlacedBubble; tl: Timeline; f: number }> =
   const { appear, vanish } = bubbleWindow(tl, line);
   const color = tl.cast.find((c) => c.id === b.who)!.spec.color;
   const pop = spring({ frame: f - appear, fps: FPS, config: { damping: 11, stiffness: 190, mass: 0.6 } });
-  const out = interpolate(f, [line.end + 2, vanish], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.in(Easing.quad) });
+  const out = interpolate(f, [line.end + 2, Math.max(vanish, line.end + 5)], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.in(Easing.quad) });
   const scale = (0.45 + pop * 0.55) * (0.92 + out * 0.08);
   const words = b.lines.join(" ").split(" ");
   const prog = interpolate(f, [line.start, line.start + (line.end - line.start) * 0.8], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });

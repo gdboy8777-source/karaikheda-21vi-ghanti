@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { AbsoluteFill, Sequence, interpolate, useCurrentFrame } from "remotion";
+import { AbsoluteFill, Sequence, useCurrentFrame } from "remotion";
 import { loadFont as loadKalam } from "@remotion/google-fonts/Kalam";
 import { EpisodeView } from "../engine/Episode";
 import { compile } from "../engine/timeline";
@@ -46,10 +46,12 @@ export function getSeg(k: number): Built {
 
 // ───────────────────── film-level overlays (never used for ordinary narration) ─────────────────────
 const sec = (t: number, start: number) => Math.round(t * FPS) - start;
+/** opacity 0→1 over `inN` frames after f0 and 1→0 over `outN` frames before f1 (safe for very short windows) */
+const win = (f: number, f0: number, f1: number, inN = 8, outN = 8) => Math.max(0, Math.min(1, (f - f0) / Math.max(1, inN), (f1 - f) / Math.max(1, outN)));
 
 const VoiceCaption: React.FC<{ text: string; kind: string; f0: number; f1: number }> = ({ text, kind, f0, f1 }) => {
   const f = useCurrentFrame();
-  const o = interpolate(f, [f0, f0 + 8, f1 - 8, f1], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const o = win(f, f0, f1);
   if (o <= 0) return null;
   const ghost = kind === "unseen";
   return (
@@ -94,10 +96,10 @@ const Bell: React.FC<{ mud: number; name: number }> = ({ mud, name }) => (
 
 const BellInsert: React.FC<{ f0: number; fWipe0: number; fWipe1: number; f1: number }> = ({ f0, fWipe0, fWipe1, f1 }) => {
   const f = useCurrentFrame();
-  const o = interpolate(f, [f0, f0 + 10, f1 - 8, f1], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const o = win(f, f0, f1, 10, 8);
   if (o <= 0) return null;
-  const mud = interpolate(f, [fWipe0, fWipe1], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-  const name = interpolate(f, [fWipe1 - 10, fWipe1 + 16], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const mud = 1 - Math.max(0, Math.min(1, (f - fWipe0) / Math.max(1, fWipe1 - fWipe0)));
+  const name = Math.max(0, Math.min(1, (f - (fWipe1 - 10)) / 26));
   return (
     <AbsoluteFill style={{ opacity: o, background: "radial-gradient(ellipse at 50% 48%, #5a4026 0%, #20150c 70%, #0c0805 100%)", alignItems: "center", justifyContent: "center" }}>
       <div style={{ transform: `scale(${1 + (f - f0) * 0.0006}) rotate(${Math.sin(f / 22) * 1.2}deg)` }}><Bell mud={mud} name={name} /></div>
@@ -107,9 +109,9 @@ const BellInsert: React.FC<{ f0: number; fWipe0: number; fWipe1: number; f1: num
 
 const DiaryInsert: React.FC<{ text: string; f0: number; f1: number }> = ({ text, f0, f1 }) => {
   const f = useCurrentFrame();
-  const o = interpolate(f, [f0 - 4, f0 + 10, f1 - 10, f1 + 6], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const o = win(f, f0 - 4, f1 + 6, 14, 16);
   if (o <= 0) return null;
-  const n = Math.round(interpolate(f, [f0 + 6, f1 - 20], [0, [...text].length], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
+  const n = Math.round(Math.max(0, Math.min(1, (f - (f0 + 6)) / Math.max(1, f1 - f0 - 26))) * [...text].length);
   const shown = [...text].slice(0, n).join("");
   return (
     <AbsoluteFill style={{ opacity: o, background: "radial-gradient(ellipse at 50% 50%, #2a2118 0%, #0e0a07 100%)", alignItems: "center", justifyContent: "center" }}>
@@ -122,7 +124,7 @@ const DiaryInsert: React.FC<{ text: string; f0: number; f1: number }> = ({ text,
 
 const TitleCard: React.FC<{ title: string; f1: number }> = ({ title, f1 }) => {
   const f = useCurrentFrame();
-  const o = interpolate(f, [0, 14, f1 - 16, f1], [0, 1, 1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const o = win(f, 0, f1, 14, 16);
   if (o <= 0) return null;
   return (
     <AbsoluteFill style={{ opacity: o, alignItems: "center", justifyContent: "center", background: "radial-gradient(ellipse at 50% 50%, rgba(12,10,28,0.78), rgba(5,4,14,0.96))" }}>
