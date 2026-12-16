@@ -20,7 +20,7 @@ jobs:
       - name: Fetch narration from private Drive link (never committed)
         env: { NID: "${{ secrets.DRIVE_NARRATION_ID }}" }
         run: |
-          mkdir -p inputs && gdown --id "$NID" -O inputs/narration.wav -q
+          mkdir -p inputs && gdown "https://drive.google.com/uc?id=$NID" -O inputs/narration.wav -q
           ffprobe -hide_banner -show_entries stream=codec_name,sample_rate,channels,duration -of default=nw=1 inputs/narration.wav
       - name: Align
         env: { WHISPER_MODEL: "${{ inputs.model }}" }
