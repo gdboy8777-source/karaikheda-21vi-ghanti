@@ -1,0 +1,30 @@
+{
+  "name": "karaikheda-21vi-ghanti",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Remotion 2D Hindi folk-horror film — हमारे गाँव में रात को 21वीं घंटी कौन बजाता था? (Indian Visual Style engine)",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "still": "remotion still src/index.ts",
+    "render": "remotion render src/index.ts"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.550",
+    "@remotion/cli": "4.0.550",
+    "@remotion/google-fonts": "4.0.550",
+    "@remotion/noise": "4.0.550",
+    "@remotion/renderer": "4.0.550",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "remotion": "4.0.550"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.17",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "tsx": "^4.23.16",
+    "typescript": "5.9.3"
+  }
+}
