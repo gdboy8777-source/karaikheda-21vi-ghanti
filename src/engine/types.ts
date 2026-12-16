@@ -64,7 +64,8 @@ export type PropKind =
   | "notebook"
   | "pen"
   | "broom"
-  | "ladle";
+  | "ladle"
+  | "lantern";
 
 export type GestureName =
   | "rest"

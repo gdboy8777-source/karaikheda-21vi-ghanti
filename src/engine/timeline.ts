@@ -1125,7 +1125,7 @@ export function compile(storyKey: string, seed: number, opts: CompileOpts = {}):
     }
   };
 
-  let t = 12;
+  let t = audio ? 2 : 12; // film mode: the aligned audio cues are the clock, nothing waits for an intro pause
   for (const b of story.beats) t = doA(b, t);
   const duration = Math.max(t + 44, audio?.durationFrames ?? 0);
   if (audio && cueIdx < audio.cues.length) issues.push({ level: "warn", msg: `অডিওতে ${audio.cues.length - cueIdx}টি বাড়তি বাক্য-অংশ আছে, স্ক্রিপ্টে নেই` });

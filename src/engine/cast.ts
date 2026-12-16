@@ -434,6 +434,8 @@ export function makeCharacter(archId: string, seed: number, id: string, used: Se
 }
 
 /** Cast a story: every slot gets an archetype from its pool + a unique look, driven by `seed`. */
+/** film-level look patches keyed by role id – keeps every recurring character identical across separately compiled scenes */
+export const CAST_PATCHES: Record<string, Partial<CharSpec>> = {};
 export function castStory(story: Story, seed: number): CastMember[] {
   const used = new Set<string>();
   const r = rng(seed * 31 + hashStr(story.key));
@@ -444,6 +446,7 @@ export function castStory(story: Story, seed: number): CastMember[] {
     usedArch.add(arch);
     const spec = makeCharacter(arch, seed + hashStr(slot.id), slot.id, used);
     if (slot.wet) spec.wet = 1;
+    Object.assign(spec, CAST_PATCHES[slot.id] ?? {});
     return { id: slot.id, spec, spot: slot.spot, props: slot.props ?? [], hidden: !!slot.hidden, profile: makeProfile(spec) };
   });
 }

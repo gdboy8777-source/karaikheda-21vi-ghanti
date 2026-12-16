@@ -194,6 +194,7 @@ export interface PropInfo {
 
 export const PROP_INFO: Record<PropKind, PropInfo> = {
   cup: { mode: "one", pref: "L", role: "dom", out: 30, down: 78, label: "चाय का कुल्हड़/गिलास" },
+  lantern: { mode: "one", pref: "R", out: 34, down: 92, label: "लालटेन" },
   money: { mode: "one", pref: "R", role: "dom", out: 30, down: 92, label: "रुपये" },
   umbrella: { mode: "one", pref: "R", out: 46, down: 116, label: "छाता" },
   "umbrella-open": { mode: "one", pref: "R", out: 46, down: 116, label: "खुला छाता" },

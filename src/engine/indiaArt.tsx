@@ -531,6 +531,18 @@ export function indiaPropArt(kind: string, f: number, floorDy: number): React.Re
         </g>
       );
     }
+    case "lantern": // hurricane lantern held by its wire handle – warm glow, steady flame
+      return (
+        <g transform="translate(0,6)">
+          <circle cx={0} cy={44} r={96} fill="#ffcf70" opacity={0.16} />
+          <circle cx={0} cy={44} r={52} fill="#ffe0a0" opacity={0.18} />
+          <path d="M -14,12 Q 0,-14 14,12" fill="none" stroke={INK} strokeWidth={4} />
+          <path d="M -12,14 H 12 L 8,22 H -8 Z" fill="#6b6f78" stroke={INK} strokeWidth={3} strokeLinejoin="round" />
+          <path d="M -9,22 L -11,64 H 11 L 9,22 Z" fill="#ffe6a0" stroke={INK} strokeWidth={3.2} strokeLinejoin="round" />
+          <path d={`M 0,58 q ${4 + Math.sin(f / 3) * 1.6},-12 0,-30 q -5,16 0,30 Z`} fill="#ff9a2a" />
+          <path d="M -13,64 H 13 L 11,74 H -11 Z" fill="#6b6f78" stroke={INK} strokeWidth={3} strokeLinejoin="round" />
+        </g>
+      );
     case "ladle":
       return (
         <g>

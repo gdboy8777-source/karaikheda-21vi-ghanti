@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Audio, interpolate, useCurrentFrame } from "remotion";
+import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
 import { noise2D } from "@remotion/noise";
 import type { Timeline } from "./timeline";
 import type { Pt } from "./types";
@@ -26,6 +26,8 @@ export type EpisodeProps = {
   debug: boolean;
   /** IndiaVisualProfileV2 production cinema (motivated camera + depth of field + atmosphere). Default on. */
   v2?: boolean;
+  /** burn-in narration caption (off for the film: subtitles ship as a separate SRT) */
+  captions?: boolean;
 };
 
 function handheldAt(tl: Timeline, f: number, i: number) {
@@ -54,7 +56,7 @@ function handheldAt(tl: Timeline, f: number, i: number) {
  * one rendered frame – a pure function of (timeline, frame), so renderer, QA and still-frame inspection all agree.
  * Layer order is owned by compose.tsx (WorldPass / FrontPass); phone calls by callCompose.tsx. See the pass contract there.
  */
-export const EpisodeFrame: React.FC<EpisodeProps & { f: number }> = ({ tl, f, handheld, bubbles, boil, grain, debug, v2 = true }) => {
+export const EpisodeFrame: React.FC<EpisodeProps & { f: number }> = ({ tl, f, handheld, bubbles, boil, grain, debug, v2 = true, captions = true }) => {
   const scene = tl.scene;
   const session = callSessionOf(tl);
   const { fd0, fd, cam0 } = planFrame(tl, f, v2);
@@ -199,7 +201,7 @@ export const EpisodeFrame: React.FC<EpisodeProps & { f: number }> = ({ tl, f, ha
           </svg>
         )}
 
-        {fd.narr && (
+        {captions && fd.narr && (
           <div
             style={{
               position: "absolute",
@@ -228,7 +230,6 @@ export const EpisodeView: React.FC<EpisodeProps> = (props) => {
   return (
     <>
       <EpisodeFrame {...props} f={f} />
-      {props.tl.audio?.src && <Audio src={props.tl.audio.src} />}
     </>
   );
 };

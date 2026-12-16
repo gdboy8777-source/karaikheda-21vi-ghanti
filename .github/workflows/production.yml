@@ -1,0 +1,86 @@
+name: 03 · Production (segmented Remotion render → assembly → mix → SRT → QC → release)
+on:
+  workflow_dispatch:
+    inputs:
+      chunks: { description: "parallel render chunks", default: "20" }
+      draft_release: { description: "publish as draft release", default: "true" }
+permissions:
+  contents: write
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { matrix: "${{ steps.p.outputs.matrix }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          echo "matrix=$(python3 scripts/plan_chunks.py ${{ inputs.chunks }} 2>/dev/null)" >> "$GITHUB_OUTPUT"
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy: { fail-fast: false, matrix: "${{ fromJSON(needs.plan.outputs.matrix) }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - name: Runner limits
+        run: echo "cores $(nproc)"; free -m | head -2; df -h / | tail -1
+      - name: System libs (Chrome headless, ffmpeg, Devanagari fonts)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core libnss3 libdbus-1-3 libatk1.0-0 libgbm-dev libasound2t64 libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libatk-bridge2.0-0 libpango-1.0-0 libcairo2 libcups2 || true
+      - run: npm ci
+      - name: Render frames ${{ matrix.a }}-${{ matrix.b }} (inclusive)
+        run: |
+          mkdir -p out
+          time npx remotion render src/index.ts Film out/chunk_${{ matrix.k }}.mp4 --frames=${{ matrix.a }}-${{ matrix.b }} --codec=h264 --crf=16 --pixel-format=yuv420p --muted --concurrency=$(nproc) --log=info
+          ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames,r_frame_rate,width,height -of default=nw=1 out/chunk_${{ matrix.k }}.mp4
+      - uses: actions/upload-artifact@v4
+        with: { name: chunk-${{ matrix.k }}, path: out/chunk_${{ matrix.k }}.mp4, retention-days: 7, compression-level: 0 }
+  assemble:
+    needs: [plan, render]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core && pip install -q gdown
+      - uses: actions/download-artifact@v4
+        with: { pattern: "chunk-*", path: chunks }
+      - name: Fetch narration + music from Drive (never committed)
+        env: { NID: "${{ secrets.DRIVE_NARRATION_ID }}", MID: "${{ secrets.DRIVE_MUSIC_ID }}" }
+        run: |
+          mkdir -p inputs && gdown "https://drive.google.com/uc?id=$NID" -O inputs/narration.wav -q && gdown "https://drive.google.com/uc?id=$MID" -O inputs/music.mp3 -q
+          ls -la inputs
+      - name: Join chunks (exact frame ranges) and verify frame count
+        run: |
+          python3 scripts/plan_chunks.py ${{ inputs.chunks }} >/dev/null 2>&1
+          TOTAL=$(python3 -c "import json;print(json.load(open('plan.json'))['total'])")
+          for f in $(ls chunks/*/chunk_*.mp4 | sort); do echo "file '$PWD/$f'"; done > list.txt
+          for f in $(ls chunks/*/chunk_*.mp4 | sort); do echo "$f $(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 $f)"; done | tee chunk_frames.txt
+          mkdir -p dist_out
+          ffmpeg -y -hide_banner -loglevel error -f concat -safe 0 -i list.txt -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p -r 30 -an -movflags +faststart dist_out/video_silent.mp4
+          N=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 dist_out/video_silent.mp4)
+          echo "joined frames $N expected $TOTAL"; test "$N" = "$TOTAL"
+      - name: Mix audio (narration = master clock) and mux
+        run: |
+          VDUR=$(python3 -c "import json;print(json.load(open('plan.json'))['total']/30)")
+          python3 scripts/mix_audio.py inputs/narration.wav inputs/music.mp3 data/timing/alignment.json $VDUR dist_out/mix.m4a
+          ffmpeg -y -hide_banner -loglevel error -i dist_out/video_silent.mp4 -i dist_out/mix.m4a -map 0:v -map 1:a -c:v copy -c:a copy -movflags +faststart dist_out/karaikheda_21vi_ghanti_1080p.mp4
+          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate,sample_rate,duration -of default=nw=1 dist_out/karaikheda_21vi_ghanti_1080p.mp4 | tee dist_out/final_probe.txt
+      - name: Subtitles (separate SRT)
+        run: python3 scripts/make_srt.py data/timing/alignment.json dist_out/karaikheda_21vi_ghanti_hi.srt
+      - name: QC — sync probes, contact sheets, loudness
+        run: python3 scripts/qc.py dist_out/karaikheda_21vi_ghanti_1080p.mp4 inputs/narration.wav data/timing/alignment.json dist_out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: film-final
+          path: |
+            dist_out/karaikheda_21vi_ghanti_1080p.mp4
+            dist_out/*.srt
+            dist_out/*.md
+            dist_out/*.png
+            dist_out/*.txt
+          retention-days: 30

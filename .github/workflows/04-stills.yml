@@ -1,0 +1,49 @@
+name: 04 · Style test + thumbnails (remote stills)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["src/**", "scripts/render_stills.mjs", ".github/workflows/04-stills.yml", "data/timing/alignment.json"]
+permissions:
+  contents: read
+jobs:
+  stills:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - name: Runner limits + libs
+        run: |
+          echo "cores $(nproc)"; free -m | head -2; df -h / | tail -1
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core libnss3 libdbus-1-3 libatk1.0-0 libgbm-dev libasound2t64 libxrandr2 libxkbcommon-dev libxfixes3 libxcomposite1 libxdamage1 libatk-bridge2.0-0 libpango-1.0-0 libcairo2 libcups2 || true
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - name: Compile audit against the aligned narration
+        run: npx tsx scripts/audit_compile.ts | tee compile_audit.txt
+      - name: Thumbnails (1280x720) + style-test stills
+        run: |
+          FR=$(python3 - <<'PY'
+          import json
+          al=json.load(open("data/timing/alignment.json",encoding="utf-8"))["items"]
+          pick=[0,1,2,10,14,24,43,69,85,105,147,165,181,191,198,203,224,243]
+          print(" ".join(f"Film:{int(((al[i]['t0']+al[i]['t1'])/2)*30)}:film_item{i:03d}" for i in pick))
+          PY
+          )
+          node scripts/render_stills.mjs out Thumb1:0:thumb_A_closeup Thumb2:0:thumb_B_conflict Thumb3:0:thumb_C_mystery $FR
+      - name: Comparison sheet
+        run: |
+          cd out
+          for n in A_closeup B_conflict C_mystery; do cp thumb_${n}_000000.png thumbnail_${n}.png; done
+          ffmpeg -y -hide_banner -loglevel error -i thumbnail_A_closeup.png -i thumbnail_B_conflict.png -i thumbnail_C_mystery.png -filter_complex "[0]scale=640:360,drawtext=text='A  close-up  (RECOMMENDED)':fontcolor=yellow:fontsize=22:x=10:y=330:box=1:boxcolor=black@0.6[a];[1]scale=640:360,drawtext=text='B  two-character conflict':fontcolor=white:fontsize=22:x=10:y=330:box=1:boxcolor=black@0.6[b];[2]scale=640:360,drawtext=text='C  environment mystery':fontcolor=white:fontsize=22:x=10:y=330:box=1:boxcolor=black@0.6[c];[a][b][c]hstack=3" thumbnail_comparison_sheet.png
+          ffmpeg -y -hide_banner -loglevel error -pattern_type glob -i 'film_item*.png' -vf "scale=480:270,tile=3x6" -frames:v 1 style_test_contact_sheet.png
+          ls -la
+      - uses: actions/upload-artifact@v4
+        with:
+          name: thumbnails-and-style-test
+          path: |
+            out/*.png
+            compile_audit.txt
+          retention-days: 30

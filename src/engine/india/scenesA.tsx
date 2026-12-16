@@ -1,5 +1,5 @@
 import React from "react";
-import type { Layer, SceneDef } from "../types";
+import type { Layer, SceneCtx, SceneDef } from "../types";
 import { Bench, INK, Rain, Stool, TinRoof, Birds, Cloud, Hen } from "../furniture";
 import { CharpaiBack, CharpaiFront, ClothLine, Piri, WaterPots, CorrugatedTin, BambooFence, Haystack } from "../assets";
 import { speedProfile } from "../vehicles";
@@ -20,15 +20,18 @@ const dirt = (y: number, c1: string, c2: string) => (
 );
 
 // ═════════════ 1 · UP village courtyard (aangan) ═════════════
-const upBack: SceneDef["Back"] = ({ ctx }) => {
+export type UpTod = "day" | "dusk" | "night";
+export const upBackN = (tod: UpTod, ctx: SceneCtx) => {
   const f = ctx.f;
+  const night = tod === "night";
   return (
     <g>
-      <Sky id="up-sky" top="#9fd0ea" bottom="#fbe7c2" y1={640} />
-      <Sun x={1560} y={190} r={52} />
-      <Cloud x={420} y={150} f={f} s={1.1} speed={0.08} />
-      <Cloud x={1100} y={90} f={f} s={0.8} speed={0.05} />
-      <Birds f={f} y={250} n={4} speed={1.2} />
+      <Sky id="up-sky" top={night ? "#070b22" : tod === "dusk" ? "#5b4a8a" : "#9fd0ea"} bottom={night ? "#26305e" : tod === "dusk" ? "#f7a85a" : "#fbe7c2"} y1={640} />
+      {!night && <Sun x={tod === "dusk" ? 420 : 1560} y={tod === "dusk" ? 470 : 190} r={tod === "dusk" ? 70 : 52} />}
+      {night && Array.from({ length: 46 }).map((_, i) => <circle key={i} cx={(i * 397) % 1900 + 10} cy={(i * 131) % 330 + 14} r={i % 7 === 0 ? 2.6 : 1.6} fill="#fff6d8" opacity={0.5 + 0.4 * Math.sin(f / 18 + i)} />)}
+      {!night && <Cloud x={420} y={150} f={f} s={1.1} speed={0.08} />}
+      {!night && <Cloud x={1100} y={90} f={f} s={0.8} speed={0.05} />}
+      {!night && <Birds f={f} y={250} n={4} speed={1.2} />}
       <CropField x={-300} y={540} w={2500} h={110} kind="wheat" f={f} />
       <NeemTree x={1230} y={700} s={1.15} f={f} />
       <NeemTree x={1760} y={700} s={0.9} f={f} ph={2} />
@@ -61,6 +64,7 @@ const upBack: SceneDef["Back"] = ({ ctx }) => {
     </g>
   );
 };
+const upBack: SceneDef["Back"] = ({ ctx }) => upBackN("day", ctx);
 const upLayers: SceneDef["layers"] = (ctx) => {
   const f = ctx.f;
   return [
