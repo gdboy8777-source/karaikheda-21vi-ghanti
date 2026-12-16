@@ -7,7 +7,7 @@ import type { Timeline } from "../engine/timeline";
 import { FPS } from "../engine/consts";
 import { FONT } from "../engine/fonts";
 import alignmentJson from "../../data/timing/alignment.json";
-import { SEGS, buildStory } from "./segments";
+import { ITEM, POS, SEGS, buildStory } from "./segments";
 import type { Alignment, Seg } from "./segments";
 
 const { fontFamily: HAND } = loadKalam("normal", { weights: ["400"], subsets: ["devanagari", "latin"] });
@@ -19,8 +19,8 @@ export const TOTAL = Math.ceil(AL.meta.durationSec * FPS) + TAIL;
 export function segStarts(): number[] {
   return SEGS.map((s, k) => {
     if (k === 0) return 0;
-    const prev = AL.items[s.a - 1];
-    const cur = AL.items[s.a];
+    const prev = AL.items[POS(AL, s.a) - 1];
+    const cur = AL.items[POS(AL, s.a)];
     const t = Math.min(cur.t0 - 0.5, (prev.t1 + cur.t0) / 2);
     return Math.max(Math.round(t * FPS), Math.round(prev.t1 * FPS) + 1);
   });
@@ -38,7 +38,7 @@ export function getSeg(k: number): Built {
     const dur = ENDS[k] - STARTS[k];
     const tl = compile(story.key, 7, { audio: { cues, durationFrames: dur } });
     tl.duration = Math.min(tl.duration, dur); // picture of a segment ends exactly where the next one starts (fade-out inside the pause)
-    b = { seg, tl, start: STARTS[k], end: ENDS[k], items: AL.items.slice(seg.a, seg.b + 1) };
+    b = { seg, tl, start: STARTS[k], end: ENDS[k], items: AL.items.slice(POS(AL, seg.a), POS(AL, seg.b) + 1) };
     cache.set(k, b);
   }
   return b;
@@ -142,9 +142,9 @@ const SegView: React.FC<{ k: number }> = ({ k }) => {
         <VoiceCaption key={it.i} text={it.text} kind={it.kind} f0={sec(it.t0, b.start)} f1={sec(it.t1, b.start)} />
       ))}
       {seg.id === "s18-the-bell" && (
-        <BellInsert f0={sec(AL.items[145].t0, b.start)} fWipe0={sec(AL.items[147].t0, b.start)} fWipe1={sec(AL.items[147].t1, b.start)} f1={sec(AL.items[148].t1, b.start) + 14} />
+        <BellInsert f0={sec(ITEM(AL, 145).t0, b.start)} fWipe0={sec(ITEM(AL, 147).t0, b.start)} fWipe1={sec(ITEM(AL, 147).t1, b.start)} f1={sec(ITEM(AL, 148).t1, b.start) + 14} />
       )}
-      {seg.id === "s20-diary" && <DiaryInsert text={AL.items[165].text} f0={sec(AL.items[165].t0, b.start)} f1={sec(AL.items[165].t1, b.start)} />}
+      {seg.id === "s20-diary" && <DiaryInsert text={ITEM(AL, 165).text} f0={sec(ITEM(AL, 165).t0, b.start)} f1={sec(ITEM(AL, 165).t1, b.start)} />}
       {k === 0 && AL.meta.titleSpoken && AL.meta.titleSpan && <TitleCard title="हमारे गाँव में रात को 21वीं घंटी कौन बजाता था?" f1={Math.round(AL.meta.titleSpan[1] * FPS) + 20} />}
     </AbsoluteFill>
   );

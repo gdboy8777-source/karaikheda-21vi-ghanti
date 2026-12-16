@@ -24,7 +24,7 @@ jobs:
           ffprobe -hide_banner -show_entries stream=codec_name,sample_rate,channels,duration -of default=nw=1 inputs/narration.wav
       - name: Align
         env: { WHISPER_MODEL: "${{ inputs.model }}" }
-        run: python3 scripts/align_narration.py inputs/narration.wav data/script_items.json data/timing/alignment.json data/timing/asr_words.json
+        run: python3 scripts/align_narration.py inputs/narration.wav data/script_items_audio_order.json data/timing/alignment.json data/timing/asr_words.json
       - uses: actions/upload-artifact@v4
         with: { name: alignment, path: data/timing/*.json, retention-days: 30 }
       - name: Commit timing map to repository

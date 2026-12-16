@@ -63,9 +63,10 @@ const scare = (mode: "flash" | "slam" | "zoom" | "shadow", who?: string): Action
 const cond = (who: string, kind: "dirt" | "tears" | "pale" | "sweat", site?: "arm" | "face" | "torso"): Action => ({ t: "condition", who, kind, site, level: 0.8 });
 const pr = (...p: PropKind[]) => ({ props: p });
 
-export const SEGS: Seg[] = [
-  { id: "s00-intro", a: 0, b: 0, note: "dusk wide of the family courtyard; Mohan introduces himself", scene: aang("dusk"), roles: [MOHAN("gate")], items: { 0: { w: [walk("mohan", "verandah")] } } },
+export const POS = (al: Alignment, id: number) => al.items.findIndex((x) => x.i === id);
+export const ITEM = (al: Alignment, id: number) => al.items[POS(al, id)];
 
+export const SEGS: Seg[] = [
   { id: "s01-cry-at-night", a: 1, b: 17, note: "night: Mohan raises the alarm, Amma's face changes, the voice of the dead father", scene: aang("night"), mood: "dread", handheld: 0.5,
     roles: [MOHAN("yard", { }), AMMA("verandah")],
     items: {
@@ -88,9 +89,14 @@ export const SEGS: Seg[] = [
       17: { w: [emo("mohan", "dazed"), look("mohan", "sky", 90)] },
     } },
 
-  { id: "s02-bada-intro", a: 18, b: 22, note: "dusk: the buffalo yard — twenty buffaloes, twenty-one stakes, the last one always empty", scene: bada({ tod: "dusk", rope: "up", bell: "none" }),
+  { id: "s01b-it-did-not-happen-suddenly", a: 18, b: 19, note: "dusk: the narrator steps back from the night to an old village secret (barn at dusk, empty)", scene: bada({ tod: "dusk", rope: "up", bell: "none" }),
+    roles: [MOHAN("gate")], items: { 18: { w: [emo("mohan", "worried"), look("mohan", "last", 70)] }, 19: { w: [walk("mohan", "mid"), emo("mohan", "nervous")] } } },
+
+  { id: "s00-intro", a: 0, b: 0, note: "dusk wide of the family courtyard; Mohan introduces himself (spoken after item 19 in the recording)", scene: aang("dusk"), roles: [MOHAN("gate")], items: { 0: { w: [walk("mohan", "verandah")] } } },
+
+  { id: "s02-bada-intro", a: 20, b: 22, note: "dusk: the buffalo yard — twenty buffaloes, twenty-one stakes, the last one always empty", scene: bada({ tod: "dusk", rope: "up", bell: "none" }),
     roles: [MOHAN("gate")],
-    items: { 18: { w: [walk("mohan", "mid")] }, 19: { w: [emo("mohan", "worried")] }, 20: { w: [walk("mohan", "tied")] }, 21: { w: [emo("mohan", "tired"), react("mohan", "nod")] }, 22: { w: [walk("mohan", "near-last"), look("mohan", "sky", 50)] } } },
+    items: { 20: { w: [walk("mohan", "tied")] }, 21: { w: [emo("mohan", "tired"), react("mohan", "nod")] }, 22: { w: [walk("mohan", "near-last"), look("mohan", "sky", 50)] } } },
 
   { id: "s03-childhood", a: 23, b: 28, note: "childhood flashback: Baba counts the buffaloes and stops at the last stake", scene: bada({ tod: "dusk", rope: "up", bell: "none" }), flashback: true,
     roles: [R("baba", "up_kisan", "gate"), R("mohanC", "gaon_ladka", "gate")], map: { MOHAN: "mohanC", FATHER: "baba" },
@@ -366,7 +372,7 @@ export const SEGS: Seg[] = [
 const DEFAULT_MAP: Record<string, string> = { MOHAN: "mohan", MOTHER: "amma", FATHER: "baba", "JAGTA KAKA": "kaka", "JAGAT SINGH": "jagat", NATHUA: "nathua" };
 
 export function buildStory(seg: Seg, al: Alignment, startF: number): { story: Story; sceneId: string; cues: { start: number; end: number }[] } {
-  const rel = (i: number) => Math.round(al.items[i].t0 * FPS) - startF;
+  const rel = (i: number) => Math.round(ITEM(al, i).t0 * FPS) - startF;
   const scene = seg.scene(rel);
   registerScene(scene);
   const ids = new Set(seg.roles.map((r) => r.id));
@@ -374,8 +380,9 @@ export function buildStory(seg: Seg, al: Alignment, startF: number): { story: St
   if (seg.mood) beats.push({ t: "fx", kind: "mood", mode: seg.mood, level: 0.8 });
   if (seg.weather) beats.push({ t: "fx", kind: "weather", mode: "rain", level: 0.55 });
   const cues: { start: number; end: number }[] = [];
-  for (let i = seg.a; i <= seg.b; i++) {
-    const it = al.items[i];
+  for (let p = POS(al, seg.a); p <= POS(al, seg.b); p++) {
+    const it = al.items[p];
+    const i = it.i;
     const x = seg.items[i] ?? {};
     cues.push({ start: Math.round(it.t0 * FPS) - startF, end: Math.round(it.t1 * FPS) - startF });
     const map = { ...DEFAULT_MAP, ...(seg.map ?? {}) };
