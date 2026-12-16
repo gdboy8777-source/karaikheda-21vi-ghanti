@@ -65,17 +65,17 @@ export const Thumb1: React.FC = () => (
 /** 2 · two-character conflict: Amma silences Mohan; a dead father's voice from the dark */
 export const Thumb2: React.FC = () => (
   <AbsoluteFill style={{ background: "#0b0a14", overflow: "hidden" }}>
-    <Frame tl={t2} f={110} scale={1.75} ox="42% 66%" dx={-160} dy={-60} />
+    <Frame tl={t2} f={110} scale={1.5} ox="50% 70%" dx={0} dy={-30} />
     <Vignette />
-    <div style={{ position: "absolute", right: 36, top: 40, fontFamily: FONT, fontWeight: 600, fontSize: 50, color: "#e6ebf1", textShadow: "0 4px 0 #0b1030", background: "rgba(8,12,34,0.7)", border: "3px solid rgba(200,212,230,0.55)", borderRadius: 30, padding: "10px 30px", transform: "rotate(2deg)" }}>“बेटा, दरवाज़ा खोल ना…”</div>
-    <Headline style={{ right: 36, bottom: 30, textAlign: "right" }} lines={[{ t: "मरे पिताजी की", size: 82, color: "#ffffff" }, { t: "आवाज़ थी वो!", size: 112, color: "#ff5a4a" }]} />
+    <div style={{ position: "absolute", right: 30, bottom: 26, fontFamily: FONT, fontWeight: 600, fontSize: 44, color: "#e6ebf1", textShadow: "0 4px 0 #0b1030", background: "rgba(8,12,34,0.7)", border: "3px solid rgba(200,212,230,0.55)", borderRadius: 30, padding: "10px 30px", transform: "rotate(2deg)" }}>“बेटा, दरवाज़ा खोल ना…”</div>
+    <Headline style={{ left: 36, top: 20, textAlign: "left" }} lines={[{ t: "मरे पिताजी की", size: 76, color: "#ffffff" }, { t: "आवाज़ थी वो!", size: 104, color: "#ff5a4a" }]} />
   </AbsoluteFill>
 );
 
 /** 3 · environment & mystery: twenty buffaloes, twenty-one stakes, one bell ringing by itself */
 export const Thumb3: React.FC = () => (
   <AbsoluteFill style={{ background: "#0b0a14", overflow: "hidden" }}>
-    <Frame tl={t3} f={96} scale={1.06} ox="50% 60%" dx={0} dy={-10} />
+    <Frame tl={t3} f={96} scale={1.9} ox="14% 64%" dx={0} dy={0} />
     <Vignette />
     <div style={{ position: "absolute", left: 48, top: 20, fontFamily: FONT, fontWeight: 700, fontSize: 70, color: "#fff", WebkitTextStroke: "9px #1a1020", paintOrder: "stroke fill", textShadow: "0 7px 0 #1a1020" }}>बीस भैंसें…</div>
     <div style={{ position: "absolute", right: 38, top: 0, fontFamily: FONT, fontWeight: 700, fontSize: 250, lineHeight: 1.0, color: "#ffd45a", WebkitTextStroke: "14px #1a1020", paintOrder: "stroke fill", textShadow: "0 10px 0 #1a1020, 0 0 60px rgba(255,170,40,0.8)" }}>21</div>

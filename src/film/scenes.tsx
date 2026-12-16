@@ -81,7 +81,7 @@ export function makeAangan(id: string, tod: UpTod, o: AanganOpts = {}, rel: (i: 
     Back: ({ ctx }) => upBackN(tod, ctx),
     Overlay: ({ ctx }) =>
       night ? (
-        <Dark k={0.74 - ctx.blackout * 0.1} f={ctx.f} glows={[{ x: 332, y: 840, r: 340, a: 0.5 }, { x: 520, y: 770, r: 300, a: 0.3 }]} />
+        <Dark k={0.6 - ctx.blackout * 0.1} f={ctx.f} glows={[{ x: 332, y: 840, r: 340, a: 0.5 }, { x: 520, y: 770, r: 300, a: 0.3 }]} />
       ) : tod === "dusk" ? (
         <Dark k={0.28} tint="120,60,70" f={ctx.f} glows={[]} />
       ) : (
@@ -240,7 +240,7 @@ export function makeBada(o: BadaOpts): SceneDef {
     layers,
     Overlay: ({ ctx }) =>
       night ? (
-        <Dark k={0.72 - ctx.blackout * 0.1} f={ctx.f} glows={[{ x: 900, y: 700, r: 430, a: 0.5 }, { x: LAST_STAKE.x, y: 860, r: 220, a: 0.12 }]} />
+        <Dark k={0.58 - ctx.blackout * 0.1} f={ctx.f} glows={[{ x: 900, y: 700, r: 430, a: 0.5 }, { x: LAST_STAKE.x, y: 860, r: 220, a: 0.12 }]} />
       ) : o.tod === "rain-eve" ? (
         <Dark k={0.4} tint="40,48,80" f={ctx.f} glows={[{ x: 900, y: 700, r: 330, a: 0.28 }]} />
       ) : dusk ? (
