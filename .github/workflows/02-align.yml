@@ -1,0 +1,35 @@
+name: 02 · Align Hindi narration to script (audio = master clock)
+on:
+  workflow_dispatch:
+    inputs:
+      model: { description: "faster-whisper model", default: "large-v3" }
+permissions:
+  contents: write
+jobs:
+  align:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Runner limits
+        run: echo "cores $(nproc)"; free -m | head -2; df -h / | tail -1
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: pip install -q gdown faster-whisper
+      - name: Fetch narration from private Drive link (never committed)
+        env: { NID: "${{ secrets.DRIVE_NARRATION_ID }}" }
+        run: |
+          mkdir -p inputs && gdown --id "$NID" -O inputs/narration.wav -q
+          ffprobe -hide_banner -show_entries stream=codec_name,sample_rate,channels,duration -of default=nw=1 inputs/narration.wav
+      - name: Align
+        env: { WHISPER_MODEL: "${{ inputs.model }}" }
+        run: python3 scripts/align_narration.py inputs/narration.wav data/script_items.json data/timing/alignment.json data/timing/asr_words.json
+      - uses: actions/upload-artifact@v4
+        with: { name: alignment, path: data/timing/*.json, retention-days: 30 }
+      - name: Commit timing map to repository
+        run: |
+          git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
+          git add data/timing/alignment.json data/timing/asr_words.json
+          git commit -m "data: narration alignment map (generated on Actions)" || echo "no change"
+          git pull --rebase -q origin main && git push -q origin HEAD:main
