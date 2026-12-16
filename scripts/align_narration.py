@@ -13,6 +13,7 @@ def split_words(text):
     return [w for w in re.split(r"[\s\-\u2014\u2013]+", text.replace("...", " ").replace("\u2026", " ")) if norm(w)]
 
 # ---------- 1. ASR ----------
+os.makedirs(os.path.dirname(asr_path) or ".", exist_ok=True); os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
 if not os.path.exists(asr_path):
     from faster_whisper import WhisperModel
     model = WhisperModel(os.environ.get("WHISPER_MODEL", "large-v3"), device="cpu", compute_type="int8", cpu_threads=os.cpu_count() or 2)
